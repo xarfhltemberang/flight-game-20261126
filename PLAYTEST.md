@@ -62,6 +62,55 @@ repo; it talks to Chrome's DevTools socket with a flat session).
 9. **Gear down in flight screenshots** — the presets left the gear down.
    Fixed: gear up for the flight/rings scenes, down for landing.
 
+## Revision playtest — 2026-11-26 (game-design pass)
+
+A full-flight autopilot (real CDP keyboard events, line-up gates per ring,
+terrain-aware altitude floors from the game's own `heightAt`) flew the whole
+sortie end to end after the changes below. Driver:
+`~/workspace/flight-rev-driver/drive.mjs` (rebuilt there after a VM restart
+wiped `/tmp`; the original build-time driver was lost the same way).
+
+### Defects found by the revision playtest, and fixed
+
+1. **Fuel economy was broken, and inverted.** The linear burn
+   (`0.55 + 1.05·throttle`) made full throttle the most range-efficient way
+   to fly, and a normal cruise flight burned 58% of the tank on leg 1 alone
+   (100% → 42% in 53 s) — the full sortie was barely completable even flown
+   perfectly. Fixed: quadratic burn `0.30 + 0.75·throttle²`, so cruising
+   near 60% is the range sweet spot, firewalling wastes the tank and the
+   landing fuel bonus, and throttling back banks fuel.
+2. **Leg 2 ring 1 was buried underground.** At (-260, 1500) the ground is
+   75 m and the ring sat at 55 m — 20 m under the terrain — so leg 2 could
+   never be completed; the build-time playtest never flew leg 2 live, only
+   from presets. Fixed: ring 1 moved out over the bay shelf to
+   (-420, 1350, 75), ground 33 m, clearance 42 m, approach corridor probed
+   clear (ground 71–81 m along the transit). The leg 1 → 2 reversal itself
+   crosses a ridge that peaks at 127 m, above ring 6's 118 m — the pilot
+   must climb through the turn — so the leg-complete fanfare now says
+   "climb over the ridge, then down to the bay".
+3. **The course did not read ahead.** `main.js` promised "the next ring,
+   and the one after it, faintly" but only drew the active ring. Fixed:
+   `nextRing()` in `missions.js` (including the first ring of the next leg
+   when on the last ring of the current one) and a `dim` mode in
+   `drawRing()` — the next hoop draws at 38% alpha, thinner, no glyph.
+
+### Full-flight verification after the fixes
+
+- **LANDED, final score 2161** ("A greaser — textbook touchdown"):
+  all 11 rings, low-pass bonus +250 (all five bay rings under 90 m),
+  +500 landing, +49 fuel bonus, −88 damage penalty.
+- Fuel: 68% after leg 1 (was 42%), 40% after leg 2, **25% left at
+  touchdown**; total flight 123 s.
+- Damage 59% at landing — mostly ridge grazes on the join/final while the
+  autopilot converged onto the centreline from the east; a pilot who stays
+  on the line takes less.
+- **Zero JS exceptions, zero console errors, zero failed requests** across
+  the whole flight.
+- Screenshots regenerated from the revised code (`?shot=…&seed=7`); the
+  flight shot now shows the dim next ring.
+- Hand-in re-verified: `main.ts` run twice produces byte-identical
+  `/output` (dossier sha256 `894ee475…` both runs).
+
 ## Screenshots
 
 - `screenshots/1-flight.jpg` — cover: mid-valley, ring 2 ahead, gear up,

@@ -7,7 +7,7 @@ import { Sound } from './audio.js';
 import { makeWorld, drawTerrain } from './terrain.js';
 import { makeCamera, updateCamera, makeProjector, drawSky, drawClouds, drawRing, drawPlaneShadow } from './render.js';
 import { createPlane, updatePlane, drawPlane } from './plane.js';
-import { createMissionState, currentRing, updateMissions, flashMessage } from './missions.js';
+import { createMissionState, currentRing, nextRing, updateMissions, flashMessage } from './missions.js';
 import { drawHUD, drawMenu, drawPaused, drawEndScreen } from './hud.js';
 import { applyShot } from './shots.js';
 
@@ -139,6 +139,8 @@ function render() {
   const ring = currentRing(game.mission);
   if (ring && game.mode !== 'menu') {
     drawRing(ctx, project, ring, game.time, false);
+    const nxt = nextRing(game.mission);
+    if (nxt) drawRing(ctx, project, nxt, game.time, false, true);
   }
 
   drawPlaneShadow(ctx, world, project, plane);

@@ -99,8 +99,15 @@ export function updatePlane(plane, input, dt, world) {
   plane.z += fz * plane.speed * Math.cos(plane.pitch) * dt;
 
   // --- fuel -----------------------------------------------------------------
+  // Burn grows with the square of the throttle, so cruising near 60% is
+  // the range sweet spot: firewalling the whole sortie wastes the tank
+  // (and the landing fuel bonus with it), while throttling back on the
+  // descent banks fuel. The old linear burn (0.55 + 1.05t) made full
+  // throttle the most range-efficient way to fly — the opposite of the
+  // decision the sortie is supposed to ask for — and a normal cruise
+  // flight burned 58% of the tank on leg 1 alone.
   if (plane.throttle > 0.02) {
-    plane.fuel = Math.max(0, plane.fuel - (0.55 + plane.throttle * 1.05) * dt);
+    plane.fuel = Math.max(0, plane.fuel - (0.30 + plane.throttle * plane.throttle * 0.75) * dt);
     if (plane.fuel <= 0 && plane.throttle > 0) plane.throttle = 0; // flame-out
   }
 

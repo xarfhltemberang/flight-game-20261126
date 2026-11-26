@@ -28,7 +28,10 @@ export const LEGS = [
     name: 'LEG 2 — COAST COURIER',
     brief: 'Low rings over the bay — stay under 90 m for the bonus, then turn east.',
     rings: [
-      { x: -260, z: 1500, y: 55, radius: 20, face: -1.2 },
+      // Ring 1 sits out over the bay shelf, not on the coastal ridge: the
+      // old spot (-260, 1500, y 55) had ground at 75 m, so the hoop was
+      // buried 20 m underground and leg 2 could never be completed.
+      { x: -420, z: 1350, y: 75, radius: 20, face: -2.0 },
       { x: -480, z: 1180, y: 48, radius: 20, face: -1.5 },
       { x: -560, z: 820, y: 52, radius: 20, face: -1.8 },
       { x: -430, z: 480, y: 60, radius: 20, face: -2.2 },
@@ -70,6 +73,17 @@ export function currentRing(mission) {
   const leg = currentLeg(mission);
   if (!leg || leg.rings.length === 0) return null;
   return leg.rings[mission.ringIndex] || null;
+}
+
+// The ring after the active one — the first ring of the next leg when the
+// current leg's last ring is active — so the course reads ahead and the
+// pilot can plan the turn (notably the leg 1 → leg 2 reversal for the bay).
+export function nextRing(mission) {
+  const leg = currentLeg(mission);
+  if (!leg || leg.rings.length === 0) return null;
+  if (mission.ringIndex + 1 < leg.rings.length) return leg.rings[mission.ringIndex + 1];
+  const next = LEGS[mission.legIndex + 1];
+  return next && next.rings.length > 0 ? next.rings[0] : null;
 }
 
 export function flashMessage(mission, text, now, seconds = 3.2) {
@@ -223,7 +237,11 @@ function completeLeg(mission, plane, now) {
   mission.legCompleteAt = now;
   const next = currentLeg(mission);
   if (next) {
-    flashMessage(mission, `${leg.name} COMPLETE +${bonus} — ${next.name}`, now, 4.5);
+    // The leg 1 → 2 reversal crosses a ridge that rises above ring 6, so
+    // the pilot gets the plan with the fanfare instead of discovering it
+    // in the hillside.
+    const hint = leg.id === 'rings' ? ' — climb over the ridge, then down to the bay' : '';
+    flashMessage(mission, `${leg.name} COMPLETE +${bonus} — ${next.name}${hint}`, now, 4.5);
   }
   return 'leg';
 }

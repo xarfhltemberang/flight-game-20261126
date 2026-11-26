@@ -138,7 +138,9 @@ export function drawClouds(ctx, world, project, plane, time) {
 
 // A ring is a glowing hoop standing upright in the sky, facing the course.
 // Drawn as a projected circle of segments so it reads in 3D from any angle.
-export function drawRing(ctx, project, ring, time, passed) {
+// `dim` draws the next ring on the course faintly, so the pilot can read
+// ahead without it competing with the ring they are flying for.
+export function drawRing(ctx, project, ring, time, passed, dim = false) {
   const segs = 28;
   const pts = [];
   for (let i = 0; i <= segs; i++) {
@@ -156,11 +158,12 @@ export function drawRing(ctx, project, ring, time, passed) {
   const cx = project(ring.x, ring.y, ring.z);
   const dist = cx.depth;
   const pulse = 0.75 + Math.sin(time * 3 + ring.x) * 0.25;
+  const alpha = dim ? 0.38 : 1;
   const color = passed
-    ? `rgba(120,220,130,${0.85 * pulse})`
-    : `rgba(255,166,48,${0.9 * pulse})`;
+    ? `rgba(120,220,130,${0.85 * pulse * alpha})`
+    : `rgba(255,166,48,${0.9 * pulse * alpha})`;
   ctx.strokeStyle = color;
-  ctx.lineWidth = clamp((ring.radius * 620) / Math.max(dist, 1) * 0.09, 2, 14);
+  ctx.lineWidth = clamp((ring.radius * 620) / Math.max(dist, 1) * 0.09, 2, 14) * (dim ? 0.6 : 1);
   ctx.lineJoin = 'round';
   ctx.beginPath();
   let started = false;
@@ -178,20 +181,23 @@ export function drawRing(ctx, project, ring, time, passed) {
   }
   ctx.closePath();
   ctx.stroke();
-  // Inner glow wash, and a chevron pointing through the hoop.
+  // Inner glow wash, and a chevron pointing through the hoop (the next
+  // ring gets the wash only — no glyph — so it stays a quiet preview).
   if (cx.depth > 0.5 && cx.depth < 900) {
-    ctx.fillStyle = passed ? 'rgba(120,220,130,0.10)' : 'rgba(255,166,48,0.08)';
+    ctx.fillStyle = passed ? `rgba(120,220,130,${0.10 * alpha})` : `rgba(255,166,48,${0.08 * alpha})`;
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (const p of pts) if (p.depth > 0.5) ctx.lineTo(p.x, p.y);
     ctx.closePath();
     ctx.fill();
-    const r = clamp((ring.radius * 620) / cx.depth, 6, 90);
-    ctx.fillStyle = passed ? 'rgba(120,220,130,0.9)' : 'rgba(255,166,48,0.95)';
-    ctx.font = `bold ${Math.round(r * 0.9)}px system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(passed ? '✓' : '◎', cx.x, cx.y);
+    if (!dim) {
+      const r = clamp((ring.radius * 620) / cx.depth, 6, 90);
+      ctx.fillStyle = passed ? 'rgba(120,220,130,0.9)' : 'rgba(255,166,48,0.95)';
+      ctx.font = `bold ${Math.round(r * 0.9)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(passed ? '✓' : '◎', cx.x, cx.y);
+    }
   }
 }
 
